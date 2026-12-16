@@ -4,9 +4,13 @@
 
 한국어 개인비서용 [Kanana-2-o-1.3B](https://huggingface.co/kakaocorp/kanana-2-o-1.3b) 비공식 모델 배포본입니다. 앱 빌드 18에서 사용한 대화 v1 · 옴니 v1 · 도구 LoRA v1 · 요청 분류기 v2를 담았습니다. 기기별 사용 습관은 앱에 따로 저장되며 모델에 포함되지 않습니다.
 
+## 업데이트한 가중치만 받기
+
+[weights 폴더](weights)에 추가 학습한 비서 어댑터와 빠른 판단 모델을 담았습니다. 기존 대화·옴니 v1이 있으면 전체 패키지를 다시 받을 필요가 없습니다. 전용 앱용 파일은 [tools-v1.kpack](weights/tools-v1.kpack)과 [reflex-v2.kpack](weights/reflex-v2.kpack)입니다.
+
 ## 다운로드
 
-- [추가 학습한 비서 LoRA만 받기 · 약 15 MB](https://github.com/dudqks0319-cpu/Kanana-Local-Assistant/releases/download/v1.0.0/Kanana-Assistant-LoRA-v1.zip) — MLX 형식의 어댑터와 설정입니다. 별도 원본 모델이 필요합니다.
+- [추가 학습한 비서 LoRA만 받기 · 약 15 MB](https://raw.githubusercontent.com/dudqks0319-cpu/Kanana-Local-Assistant/main/weights/Kanana-Assistant-LoRA-v1.zip) — MLX 형식의 어댑터와 설정입니다. 별도 원본 모델이 필요합니다.
 - [전체 기기용 가중치 · 약 3.08 GB](https://github.com/dudqks0319-cpu/Kanana-Local-Assistant/releases/tag/v1.0.0) — 전용 kpack 형식입니다. 앱과 실행 엔진은 포함하지 않습니다.
 
 ## 전체 패키지 복원
