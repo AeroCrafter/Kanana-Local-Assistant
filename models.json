@@ -1,0 +1,34 @@
+{
+  "chat-v1.kpack": {
+    "bytes": 2582978560,
+    "sha256": "423bbe6d3ae6e95210b2714fa184e59d9f208db7a9f86c1d7cf617237f885110",
+    "digest": "f282cc3489202445c43d5fb60f2c3f248a85411b981f45d47cad334dbf0c1a53",
+    "kind": "chat",
+    "layout": "kanana1.3-v1",
+    "version": 1
+  },
+  "omni-v1.kpack": {
+    "bytes": 477078272,
+    "sha256": "e173b9d2ea1eae032d1799dd726c22b9390177840fdd56874cb97cba789cda42",
+    "digest": "90078384a611f9b59719183636a12af71a9c0d32302de4589a31fa63ef4d75bb",
+    "kind": "omni",
+    "layout": "kanana1.3-v1",
+    "version": 1
+  },
+  "tools-v1.kpack": {
+    "bytes": 18681856,
+    "sha256": "e414917822e14efc77d8ed2ca37fef33d97fe4169e058d0ff454909dbfd07279",
+    "digest": "c9e4d378d133e2027e425e8d10b2be425ce643c099e0fe166ecbc0fc4112f322",
+    "kind": "tools",
+    "layout": "kanana1.3-v1",
+    "version": 1
+  },
+  "reflex-v2.kpack": {
+    "bytes": 3152874,
+    "sha256": "2511495d420c488d00c64230efc0015f9fb8ef7a41a986f925a8e7e3c9e54946",
+    "digest": "c202bbb21bcab1b6a28cd2fcd12820c33e4ce1e65d9750d1064e286d922a139b",
+    "kind": "reflex",
+    "layout": "kanana1.3-v1",
+    "version": 2
+  }
+}
