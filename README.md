@@ -1,6 +1,6 @@
 # 두부 AI · 한국어 아이폰 개인비서
 
-**Powered by Kanana** · 빌드 30 · iOS 17+ · SwiftUI · [앱 코드 MIT](LICENSE) · [모델 약관](weights/LICENSE)
+[English](README.en.md) · **Powered by Kanana** · 빌드 30 · iOS 17+ · SwiftUI · [앱 코드 MIT](LICENSE) · [모델 약관](weights/LICENSE)
 
 아이폰 안에서 소풍 공지를 읽고, 배송비를 포함한 단가를 비교하고, 늦는다는 문자를 정중하게 다듬어 보세요.
 
