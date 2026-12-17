@@ -50,7 +50,9 @@ struct DubuDesk:View {
     @State private var tone="정중하게"
     @State private var answer=""
     @State private var issue=""
-    @State private var lightweight=false
+    @State private var requestID=UUID()
+    @State private var report=""
+    @State private var progress=""
     @State private var picking=false
     @State private var job:Task<Void,Never>?
     @FocusState private var focus:Bool
@@ -79,13 +81,16 @@ struct DubuDesk:View {
                                 .bold().frame(maxWidth:.infinity,minHeight:50)
                                 .foregroundStyle(.white).background(Color.clay,in:RoundedRectangle(cornerRadius:16))
                         }.accessibilityIdentifier("execute")
-                        if job != nil {ProgressView("아이폰에서 처리 중…")}
+                        if job != nil {ProgressView(progress.isEmpty ? "아이폰에서 처리 중…" : progress)}
                         if !issue.isEmpty {Text(issue).foregroundStyle(Color.clay).accessibilityIdentifier("problem")}
                         if !answer.isEmpty {
                             VStack(alignment:.leading,spacing:12){
-                                Label(kind == .notice ? "원문에서 뽑은 핵심" : kind == .reply ? (lightweight ? "간편 교정 · 열 보호 중" : "카나나 초안 · 전송 전 확인") : "배송비 포함",systemImage:"checkmark.circle.fill")
+                                Label(kind == .notice ? "원문에서 뽑은 핵심" : kind == .reply ? "카나나 초안 · 전송 전 확인" : "배송비 포함",systemImage:"checkmark.circle.fill")
                                     .font(.subheadline.bold()).foregroundStyle(Color.clay)
                                 Text(answer).lineSpacing(5).textSelection(.enabled).accessibilityIdentifier("result")
+                                if kind == .reply {
+                                    Text(report).font(.caption.monospacedDigit()).foregroundStyle(.secondary).accessibilityIdentifier("modelEvidence")
+                                }
                                 if kind == .reply {Text("문장을 길게 눌러 복사하세요. 자동으로 보내지 않아요.").font(.caption).foregroundStyle(.secondary)}
                             }.frame(maxWidth:.infinity,alignment:.leading).padding(18).background(.white,in:RoundedRectangle(cornerRadius:20))
                         }
@@ -169,7 +174,7 @@ struct DubuDesk:View {
         case .price:prices=[["12000","20","3000"],["16800","24","0"]]
         }
     }
-    func reset(){answer="";issue="";lightweight=false}
+    func reset(){answer="";issue="";report="";progress=""}
     func cancel(){job?.cancel()}
     func load(_ url:URL){
         guard job==nil else{return}
@@ -194,29 +199,40 @@ struct DubuDesk:View {
             try SharedItem.validate(input)
             if kind == .notice {answer=try Highlights.pick(input).map{"• "+$0}.joined(separator:"\n\n");return}
         }catch{issue=error.localizedDescription;return}
-        let style=tone=="정중하게" ? "상사에게 보낼 공손한 문자로 바꾸세요." : (tone=="간결하게" ? "짧은 한 문장으로 줄이세요." : "친구에게 보낼 다정한 말투로 써 주세요.")
-        let prompt=style+" 숫자를 그대로 쓰세요.\n원문: "+input.clean+"\n"+(tone=="정중하게" ? "존댓말:" : "수정한 문자:")
-        job=Task { @MainActor in
-            defer{job=nil}
+        let prompt=ReplyReview.prompt(input.clean,tone:tone)
+        job=Task(priority:.utility) { @MainActor in
+            defer{job=nil;progress=""}
             do {
                 guard try await Brain.shared.read().active["chat"] != nil else {issue="설정 → 가중치 파일 열기에서 chat-v1.kpack을 먼저 추가하세요.";return}
-                let reply=try await Brain.shared.talk(prompt){_ in}
-                try Task.checkCancellation()
-                let clean=reply.trimmingCharacters(in:CharacterSet(charactersIn:" \n“”\""))
-                let digits=ReplyReview.numbers
-                guard digits(clean)==digits(input) else {issue="초안의 숫자가 원문과 달라요. 내용을 나누어 다시 입력해 주세요.";return}
-                if tone=="정중하게" {
-                    guard let reviewed=ReplyReview.polish(clean) else {
-                        issue="존댓말이 자연스럽지 않아 초안을 보류했어요. 문장을 짧게 바꿔 보세요.";return
+                let deadline=ProcessInfo.processInfo.systemUptime+60
+                while ProcessInfo.processInfo.thermalState.rawValue>=2 {
+                    guard ProcessInfo.processInfo.systemUptime<deadline else {throw BenchError.overheated}
+                    progress="열 보호 중 · 식으면 자동으로 시작해요"
+                    try await Task.sleep(for:.seconds(2))
+                }
+                progress="카나나가 아이폰에서 작성 중이에요"
+                let request=UUID()
+                requestID=request
+                defer {requestID=UUID()}
+                let result=try await Brain.shared.draft(prompt) {
+                    Task { @MainActor in
+                        if requestID==request { progress="첫 토큰 생성 · 답장을 이어 쓰고 있어요" }
                     }
-                    answer=reviewed
-                } else {answer=clean}
+                }
+                try Task.checkCancellation()
+                let clean=result.text
+                guard ReplyReview.numbers(clean)==ReplyReview.numbers(input) else {issue="초안의 숫자가 원문과 달라요. 내용을 나누어 다시 입력해 주세요.";return}
+                guard !clean.contains("입력:"), !clean.contains("출력:"), tone != "정중하게" || ReplyReview.isPolite(clean) else {
+                    issue="요청한 말투를 확인하기 어려워 초안을 보류했어요. 문장을 짧게 바꿔 보세요.";return
+                }
+                let levels=["정상","다소 높음","높음","매우 높음"]
+                report="직접 생성 · \(result.tokens)토큰 · "+String(format:"%.1f초",result.seconds)
+                if CommandLine.arguments.contains("--dubu-tools") {
+                    report+=" · 열 "+levels[min(result.startHeat,3)]+" → "+levels[min(result.endHeat,3)]
+                }
+                answer=clean
             }catch BenchError.overheated {
-                guard !Task.isCancelled else{return}
-                if tone=="정중하게",let local=ReplyReview.polish(input.clean),local != input.clean {
-                    lightweight=true
-                    answer=local
-                }else{issue="기기 열 보호로 생성을 멈췄어요. 아이폰이 식은 뒤 다시 시도하세요."}
+                if !Task.isCancelled {issue="열 보호로 생성을 멈췄어요. 아이폰이 식은 뒤 다시 시도하세요."}
             }
             catch BenchError.badCase {issue="글을 조금 줄여 주세요."}
             catch {if !Task.isCancelled {issue="답장을 만들지 못했어요. 대화 모델 상태를 확인해 주세요."}}

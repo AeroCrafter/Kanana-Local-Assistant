@@ -29,7 +29,17 @@ struct Store {
     const uint16_t* expert=nullptr;
     static constexpr size_t expertCount=9338880;
     size_t patchSize()const{return expert?expertCount:patch.size();}
-    void guardWork(){lanes=media.checkpoint()==0?4:2;}
+    bool reply=false;
+    void guardWork(){
+        const bool warm=media.checkpoint()!=0;
+        lanes=reply ? (warm?1:2) : (warm?2:4);
+    }
+    void pace(int layer){
+        if(!reply || layer%4!=0)return;
+        // Space out bursts, including prompt ingestion, without skipping thermal checks.
+        usleep(lanes==1 ? 18000 : 4000);
+        guardWork();
+    }
     static void expand(const uint16_t *input,float *output,size_t count){
         for(size_t i=0;i<count;i++){
             const uint32_t raw=uint32_t(input[i])<<16;
@@ -199,6 +209,7 @@ static V forward(Store& f, const int32_t *ids,int n){
         auto nw=f.read(D);V end(nw,nw+D);
         for(int i=0;i<32;i++){
             f.guardWork();
+            f.pace(i);
             norm(x,a,D,f.read(D));
             f.project(a,q,n,D,Q);f.project(a,k,n,D,KV);f.project(a,v,n,D,KV);
             norm(q,q,H,f.read(H));norm(k,k,H,f.read(H));
@@ -250,6 +261,9 @@ extern "C" void *ka_open(const char* path){
         f->map=static_cast<const uint16_t*>(ptr);
         return f.release();
     }catch(...){return nullptr;}
+}
+extern "C" void ka_reply_mode(void *p){
+    if(p)static_cast<Store*>(p)->reply=true;
 }
 extern "C" void ka_close(void* p){delete static_cast<Store*>(p);}
 extern "C" int32_t ka_next(void *p,const int32_t *ids,int32_t n){

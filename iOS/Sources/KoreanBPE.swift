@@ -33,9 +33,17 @@ struct KoreanBPE {
         decoded=lookup
         pairs=dict
     }
-    func prompt(_ body:String) throws -> [Int32] {
+    func prompt(_ body:String, assistantPrefix:String="") throws -> [Int32] {
+        var ids=try encode(body)
+        ids.insert(contentsOf:[128009,3043,198],at:0)
+        ids += [128010,198,128009,105309,198,128032,273,128033,273]
+        if !assistantPrefix.isEmpty {ids += try encode(assistantPrefix)}
+        guard ids.count<=256 else {throw BenchError.badCase}
+        return ids
+    }
+    private func encode(_ body:String) throws -> [Int32] {
         guard body.utf8.count<=2000 else { throw BenchError.badCase }
-        var ids:[Int32]=[128009,3043,198]
+        var ids=[Int32]()
         let original=body as NSString
         var consumed=0
         for match in regex.matches(in:body,range:NSRange(location:0,length:original.length)) {
@@ -57,7 +65,6 @@ struct KoreanBPE {
             }
             ids+=chunk
         }
-        ids += [128010,198,128009,105309,198,128032,273,128033,273]
         guard consumed==original.length, ids.count<=256 else { throw BenchError.badCase }
         return ids
     }

@@ -164,7 +164,22 @@ actor Brain {
         guard let nn else {throw UpdateError.format}
         return nn.predict(text)
     }
+    struct Generation:Sendable {
+        let text:String
+        let tokens:Int
+        let startHeat:Int
+        let endHeat:Int
+        let seconds:Double
+    }
     func talk(_ text:String,stream:@Sendable (String) -> Void) throws -> String {
+        try generate(text,reply:false,stream:stream).text
+    }
+    func draft(_ text:String,started:@Sendable () -> Void) throws -> Generation {
+        try generate(text,reply:true){_ in started()}
+    }
+    private func generate(_ text:String,reply:Bool,stream:@Sendable (String) -> Void) throws -> Generation {
+        let start=ProcessInfo.processInfo.systemUptime
+        let initial=ProcessInfo.processInfo.thermalState.rawValue
         let control=InferenceControl.shared
         try control.begin()
         guard let m=try read().active["chat"] else {throw BenchError.invalidFile}
@@ -174,20 +189,26 @@ actor Brain {
         guard let bpe,let ctx=ka_open(url.path) else {throw BenchError.invalidFile}
         defer {ka_close(ctx)}
         control.attach(ctx)
-        var tokens=try bpe.prompt(text),bytes=[UInt8](),generated=[Int32]()
-        for _ in 0..<160 {
+        if reply {ka_reply_mode(ctx)}
+        var tokens=try bpe.prompt(text,assistantPrefix:reply ? "출력:":""),bytes=[UInt8](),generated=[Int32]()
+        let limit=reply ? 64:160
+        var finished=false
+        for _ in 0..<limit {
             try control.check()
             let token=ka_next(ctx,tokens,Int32(tokens.count))
             try control.check(token)
             guard token>=0 else {throw BenchError.failed(token)}
-            if token>=128000 {break}
+            if token>=128000 {finished=(token==128010);break}
             tokens=[token];generated.append(token)
             bytes += bpe.decoded[Int(token)]
-            if let s=String(bytes:bytes,encoding:.utf8) {stream(s)}
+            if reply && generated.count==1 {stream("")}
+            if !reply,let s=String(bytes:bytes,encoding:.utf8) {stream(s)}
             if generated.count>=24 && generated.suffix(8).elementsEqual(generated.dropLast(8).suffix(8)) && generated.suffix(8).elementsEqual(generated.dropLast(16).suffix(8)){break}
         }
         let answer=String(decoding:bytes,as:UTF8.self).trimmingCharacters(in:.whitespacesAndNewlines)
-        return answer.isEmpty ? "답이 떠오르지 않아요. 조금 다르게 물어봐 주세요." : answer+(generated.count==160 ? "…" : "")
+        if reply && (!finished || answer.isEmpty || String(bytes:bytes,encoding:.utf8)==nil) {throw BenchError.badCase}
+        let output=answer.isEmpty ? "답이 떠오르지 않아요. 조금 다르게 물어봐 주세요." : answer+(generated.count==160 ? "…" : "")
+        return Generation(text:output,tokens:generated.count,startHeat:initial,endHeat:ProcessInfo.processInfo.thermalState.rawValue,seconds:ProcessInfo.processInfo.systemUptime-start)
     }
 }
 

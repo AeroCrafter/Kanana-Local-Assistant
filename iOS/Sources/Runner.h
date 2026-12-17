@@ -15,6 +15,7 @@ void *ka_open(const char *path);
 int32_t ka_next(void *handle, const int32_t *tokens, int32_t count);
 int32_t ka_adapter(void *handle,const char *file);
 void ka_close(void *handle);
+void ka_reply_mode(void *handle);
 #ifdef __cplusplus
 }
 #endif

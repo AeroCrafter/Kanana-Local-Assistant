@@ -30,14 +30,20 @@ final class DubuUI:XCTestCase {
             if tag=="reply",app.buttons["execute"].label=="중지" {shot("generating")}
             let result=app.staticTexts["result"]
             let ready=XCTNSPredicateExpectation(predicate:NSPredicate { _,_ in result.exists || app.staticTexts["problem"].exists }, object:nil)
-            _=XCTWaiter.wait(for:[ready],timeout:100)
+            _=XCTWaiter.wait(for:[ready],timeout:170)
             if !result.exists {shot(tag+"Error");XCTFail("missing "+tag);return}
             Thread.sleep(forTimeInterval:0.6)
             shot(tag+"Output")
             let text=result.label
             if tag=="notice"{for value in ["서울숲","4월 18일","도시락"]{XCTAssertTrue(text.contains(value))}}
             if tag=="price"{for value in ["B가 한 개당 50원","750원","700원"]{XCTAssertTrue(text.contains(value))}}
-            if tag=="reply"{XCTAssertTrue(text.contains("10분") && text.contains("회의") && (text.contains("늦") || text.contains("지각") || text.contains("지연")) && !text.contains("같아.") && !text.contains("미안해.") && !text.contains("일찍") && (text.contains("니다") || text.contains("요")))}
+            if tag=="reply"{
+                let evidence=app.staticTexts["modelEvidence"]
+                XCTAssertTrue(evidence.exists)
+                XCTAssertTrue(evidence.label.contains("직접 생성"))
+                XCTAssertTrue(evidence.label.range(of:#"[1-9][0-9]*토큰"#,options:.regularExpression) != nil)
+                XCTAssertFalse(app.staticTexts["간편 교정 · 열 보호 중"].exists)
+                XCTAssertTrue(text.contains("10분") && text.contains("회의") && (text.contains("늦") || text.contains("지각") || text.contains("지연")) && !text.contains("같아.") && !text.contains("미안해.") && !text.contains("일찍") && (text.contains("니다") || text.contains("요")))}
             tap("비우기")
             XCTAssertFalse(result.exists)
             tap("closeTool")
@@ -56,10 +62,15 @@ final class DubuUI:XCTestCase {
         XCTAssertTrue(sample.waitForExistence(timeout:5))
         sample.tap()
         go.tap()
-        XCTAssertTrue(go.wait(for:\.label,toEqual:"중지",timeout:4))
+        let writing=app.descendants(matching:.any).matching(NSPredicate(format:"label CONTAINS %@", "첫 토큰 생성")).firstMatch
+        XCTAssertTrue(writing.waitForExistence(timeout:90))
+        XCTAssertEqual(go.label,"중지")
         go.tap()
         XCTAssertTrue(sample.wait(for:\.isEnabled,toEqual:true,timeout:20))
+        XCTAssertFalse(app.staticTexts["result"].exists)
+        XCTAssertFalse(app.staticTexts["modelEvidence"].exists)
         go.tap()
-        XCTAssertTrue(app.staticTexts["result"].waitForExistence(timeout:90))
+        XCTAssertTrue(app.staticTexts["result"].waitForExistence(timeout:150))
+        XCTAssertTrue(app.staticTexts["modelEvidence"].exists)
     }
 }
