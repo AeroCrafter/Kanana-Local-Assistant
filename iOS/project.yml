@@ -4,10 +4,12 @@ options:
     iOS: "17.0"
 settings:
   base:
+    DUBU_APP_ID: org.example.DubuAI
+    DUBU_INBOX_ID: "$(DUBU_APP_ID).inbox"
     SWIFT_VERSION: "5.0"
     CLANG_CXX_LANGUAGE_STANDARD: c++17
     MARKETING_VERSION: 1.0
-    CURRENT_PROJECT_VERSION: 24
+    CURRENT_PROJECT_VERSION: 30
     TARGETED_DEVICE_FAMILY: "1"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     GCC_PREPROCESSOR_DEFINITIONS: "$(inherited) ACCELERATE_NEW_LAPACK=1"
@@ -46,7 +48,7 @@ targets:
         INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: "요청한 날의 일정을 보고 직접 선택한 일정을 편집합니다."
         INFOPLIST_KEY_NSCalendarsWriteOnlyAccessUsageDescription: "확인한 일정만 캘린더에 등록합니다."
         INFOPLIST_KEY_NSCalendarsUsageDescription: "일정을 확인하고 편집합니다."
-        PRODUCT_BUNDLE_IDENTIFIER: org.example.DubuAI
+        PRODUCT_BUNDLE_IDENTIFIER: $(DUBU_APP_ID)
         INFOPLIST_KEY_CFBundleDisplayName: "두부 AI"
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
@@ -70,7 +72,7 @@ targets:
           - Info.plist
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.example.DubuAI.Share
+        PRODUCT_BUNDLE_IDENTIFIER: $(DUBU_APP_ID).Share
         INFOPLIST_FILE: ShareExtension/Info.plist
         CODE_SIGN_ENTITLEMENTS: Kanana.entitlements
         APPLICATION_EXTENSION_API_ONLY: YES
@@ -86,7 +88,7 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: org.example.DubuAI.OmniUITests
+        PRODUCT_BUNDLE_IDENTIFIER: $(DUBU_APP_ID).OmniUITests
         TEST_TARGET_NAME: KananaRelayT7
 schemes:
   KananaRelayT7:

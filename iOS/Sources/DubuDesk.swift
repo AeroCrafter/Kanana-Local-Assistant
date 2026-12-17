@@ -106,6 +106,7 @@ struct DubuDesk:View {
                 ToolbarItemGroup(placement:.keyboard){Spacer();Button("완료"){focus=false}}
             }
         }.tint(.clay).foregroundStyle(Color.ink).preferredColorScheme(.light)
+        .task(priority:.utility){if kind == .reply {await Brain.shared.prepareForTyping()}}
         .onChange(of:input){reset()}.onChange(of:tone){reset()}.onChange(of:prices){reset()}
         .onDisappear{cancel()}.onChange(of:phase){_,state in if state == .background {cancel()}}
         .fileImporter(isPresented:$picking,allowedContentTypes:[.image,.pdf,.plainText]){result in
@@ -200,10 +201,12 @@ struct DubuDesk:View {
             if kind == .notice {answer=try Highlights.pick(input).map{"• "+$0}.joined(separator:"\n\n");return}
         }catch{issue=error.localizedDescription;return}
         let prompt=ReplyReview.prompt(input.clean,tone:tone)
-        job=Task(priority:.utility) { @MainActor in
+        job=Task(priority:.userInitiated) { @MainActor in
+            let tapped=ProcessInfo.processInfo.systemUptime
             defer{job=nil;progress=""}
             do {
-                guard try await Brain.shared.read().active["chat"] != nil else {issue="설정 → 가중치 파일 열기에서 chat-v1.kpack을 먼저 추가하세요.";return}
+                let state=try await Brain.shared.read()
+                guard state.hasQ8 || state.active["chat"] != nil else {issue="설정에서 8비트 모델 받기를 눌러 주세요.";return}
                 let deadline=ProcessInfo.processInfo.systemUptime+60
                 while ProcessInfo.processInfo.thermalState.rawValue>=2 {
                     guard ProcessInfo.processInfo.systemUptime<deadline else {throw BenchError.overheated}
@@ -226,7 +229,7 @@ struct DubuDesk:View {
                     issue="요청한 말투를 확인하기 어려워 초안을 보류했어요. 문장을 짧게 바꿔 보세요.";return
                 }
                 let levels=["정상","다소 높음","높음","매우 높음"]
-                report="직접 생성 · \(result.tokens)토큰 · "+String(format:"%.1f초",result.seconds)
+                report="직접 생성 · \(result.precision)비트 · \(result.tokens)토큰 · "+String(format:"%.1f초",ProcessInfo.processInfo.systemUptime-tapped)
                 if CommandLine.arguments.contains("--dubu-tools") {
                     report+=" · 열 "+levels[min(result.startHeat,3)]+" → "+levels[min(result.endHeat,3)]
                 }

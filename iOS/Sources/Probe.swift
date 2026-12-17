@@ -4,7 +4,9 @@ import UniformTypeIdentifiers
 @main struct KananaProbe: App {
     @UIApplicationDelegateAdaptor(PetNotifications.self) var notifications
     var body: some Scene { WindowGroup {
-        if CommandLine.arguments.contains("--dubu-tools") {
+        if CommandLine.arguments.contains("--q25"),Bundle.main.url(forResource:"embedded",withExtension:"mobileprovision") != nil {
+            SeriesView()
+        } else if CommandLine.arguments.contains("--dubu-tools") {
             DubuHome(standalone:true)
         } else {AssistantView()}
     } }

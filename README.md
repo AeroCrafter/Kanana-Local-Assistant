@@ -1,10 +1,20 @@
 # 두부 AI · 한국어 아이폰 개인비서
 
-**Powered by Kanana** · iOS 17+ · SwiftUI · 온디바이스 추론
+**Powered by Kanana** · 빌드 30 · iOS 17+ · SwiftUI · [앱 코드 MIT](LICENSE) · [모델 약관](weights/LICENSE)
 
 아이폰 안에서 소풍 공지를 읽고, 배송비를 포함한 단가를 비교하고, 늦는다는 문자를 정중하게 다듬어 보세요.
 
 [**8비트 30초 영상**](media/DubuAI-30s.mp4)　·　[**실측 결과와 CSV**](benchmarks/iphone12pro/)　·　[**Xcode로 실행하기**](iOS/README.md)　·　[**iOS 소스**](iOS/Sources)
+
+## 처음이라면
+
+1. Mac에서 [빌드 30 소스 ZIP](https://github.com/dudqks0319-cpu/Kanana-Local-Assistant/archive/refs/tags/v1.0.30.zip)을 풀고 `iOS/KananaRelayT7.xcodeproj`를 엽니다.
+2. [설치 안내](iOS/README.md)에 따라 본인 Apple 계정으로 서명해 iPhone에서 실행하세요. 기존 사용자는 앱을 지우지 말고 기존 ID와 Team을 유지하세요.
+3. 두부 AI에서 **설정 → 8비트 모델 받기**를 누릅니다. Wi-Fi와 약 3GB의 여유 공간을 권장합니다. 설치 후 **답장 다듬기 → 예시 넣기**로 시작하세요.
+
+**[8비트 가중치 직접 받기 · 1.37GB](https://github.com/dudqks0319-cpu/Kanana-Local-Assistant/releases/download/v1.0.30/Kanana-DubuAI-Q8.zip)** · [파일 검증값](weights/SHA256SUMS-Q8) · [릴리스](https://github.com/dudqks0319-cpu/Kanana-Local-Assistant/releases/tag/v1.0.30)
+
+앱에서 다운로드했다면 ZIP을 따로 받을 필요가 없습니다. 직접 받은 ZIP도 설정에서 그대로 열 수 있습니다. 이 배포본은 Mac과 Xcode에서 직접 설치하는 개발용 앱입니다.
 
 [![두부 AI 세 가지 도구 시연](media/preview.jpg)](media/DubuAI-30s.mp4)
 
@@ -27,11 +37,17 @@
 
 8비트는 이 시험에서 일반 대화 3건까지 BF16과 같은 문장을 생성했습니다. 4비트는 답장 2건에 반말이 남았습니다. 세 모델을 비교한 약 191초 동안 iOS 열 상태는 정상이었습니다. 배터리 수치에는 화면과 무선 통신 등 기기 전체 부하가 포함됩니다. [문항별 답변과 측정 조건](benchmarks/iphone12pro/)에서 자세히 확인하세요.
 
-**실행 환경** · 이 영상과 벤치마크는 개발용 8비트 버전에서 얻은 결과입니다. 이 저장소의 기존 Xcode 프로젝트는 빌드 24이며 아래 v1.0.0 모델 패키지는 BF16입니다. 공지 요약과 단가 비교는 대화 모델 없이도 동작합니다. 세 도구는 외부 AI 서버를 호출하지 않으며 날씨·검색에는 인터넷 연결이 필요할 수 있습니다.
+**측정 범위** · 위 수치는 iPhone 12 Pro에서 측정한 결과입니다. 공개판은 빌드 30에 GitHub 다운로드와 파일 가져오기를 추가했습니다. 일반 대화와 답장은 8비트 파일만으로 가능합니다. 기존 BF16 패키지는 옴니와 정밀 도구 분석용 선택 사항입니다.
 
-[직접 작성한 앱 코드의 MIT 라이선스](iOS/LICENSE-MIT)와 [모델의 Kanana 라이선스](LICENSE)를 구분해 주세요. 이 저장소는 비공식 프로젝트입니다. 모델 다운로드 주소를 유지하기 위해 저장소 이름은 Kanana-Local-Assistant를 사용합니다.
+[직접 작성한 앱 코드의 MIT 라이선스](LICENSE)와 [모델의 Kanana 라이선스](weights/LICENSE)를 구분해 주세요. 이 저장소는 비공식 프로젝트입니다. 모델 다운로드 주소를 유지하기 위해 저장소 이름은 Kanana-Local-Assistant를 사용합니다.
 
-## Kanana Local Assistant · 모델 배포본
+## 라이선스 범위
+
+직접 작성한 Swift·C++ 코드, 헤더, 빌드 설정 및 테스트는 MIT입니다. 모델 가중치, 양자화 파일, 어댑터, 토크나이저와 모델 리소스는 MIT 범위에 포함되지 않습니다. [Kanana 약관](weights/LICENSE), [고지](Notice)와 [모델 카드](MODEL_CARD.md)를 확인하세요. 앱 이미지와 영상도 코드 라이선스에 포함되지 않습니다.
+
+[기여 방법과 버그 제보 안내](CONTRIBUTING.md)
+
+## 기존 BF16 모델 및 어댑터
 
 한국어 개인비서용 [Kanana-2-o-1.3B](https://huggingface.co/kakaocorp/kanana-2-o-1.3b) 비공식 모델 배포본입니다. 앱 빌드 18에서 사용한 대화 v1 · 옴니 v1 · 도구 LoRA v1 · 요청 분류기 v2를 담았습니다. 기기별 사용 습관은 앱에 따로 저장되며 모델에 포함되지 않습니다.
 
@@ -59,4 +75,4 @@ grep 'Kanana-BF16.tar.part' SHA256SUMS | shasum -a 256 -c - && cat Kanana-BF16.t
 
 프로젝트 내부 한국어 도구 요청 시험 259건에서 원본 114건, 채택한 V1은 231건을 통과했습니다. 평가 범위와 호환성은 [모델 카드](MODEL_CARD.md)를 참고하세요.
 
-본 배포본과 파생물 사용자는 [Kanana Open License Agreement](LICENSE) 제2.2조의 금지된 사용에 관한 정책과 카카오의 책임 있는 AI 지침을 준수하고, 재배포 시 수령인에게도 해당 제한을 알리고 동일한 준수 의무를 적용해야 합니다. [Notice](Notice)와 제3조·제4조의 배포 및 상업적 이용 조건을 확인하세요.
+본 배포본과 파생물 사용자는 [Kanana Open License Agreement](weights/LICENSE) 제2.2조의 금지된 사용에 관한 정책과 카카오의 책임 있는 AI 지침을 준수하고, 재배포 시 수령인에게도 해당 제한을 알리고 동일한 준수 의무를 적용해야 합니다. [Notice](Notice)와 제3조·제4조의 배포 및 상업적 이용 조건을 확인하세요.

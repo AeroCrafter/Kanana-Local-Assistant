@@ -4,7 +4,7 @@
 <dict>
 	<key>keychain-access-groups</key>
 	<array>
-		<string>$(AppIdentifierPrefix)org.example.DubuAI.inbox</string>
+		<string>$(AppIdentifierPrefix)$(DUBU_INBOX_ID)</string>
 	</array>
 </dict>
 </plist>

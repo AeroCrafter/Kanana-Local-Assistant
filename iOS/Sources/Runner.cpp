@@ -1,4 +1,5 @@
 #include "Runner.h"
+#include "Packed.hpp"
 #include "Omni.hpp"
 #include <sys/mman.h>
 #include <arm_neon.h>
@@ -26,18 +27,29 @@ struct Store {
     int previous=0;
     OmniFeatures media;
     int lanes=4;
+    int precision=16;
+    std::vector<uint16_t> normTable;
+    size_t normIndex=0;
+    bool comparison=false;
+    void *compressed=nullptr;
+    size_t compactBytes=0;
+    template<int bits> const compact::Block<bits>* at() const {
+        return static_cast<const compact::Block<bits>*>(compressed)+(pos/2)/compact::width<bits>;
+    }
     const uint16_t* expert=nullptr;
     static constexpr size_t expertCount=9338880;
     size_t patchSize()const{return expert?expertCount:patch.size();}
     bool reply=false;
     void guardWork(){
         const bool warm=media.checkpoint()!=0;
-        lanes=reply ? (warm?1:2) : (warm?2:4);
+        lanes=(reply && !comparison && !compressed) ? (warm?1:2) : (warm?2:4);
     }
     void pace(int layer){
         if(!reply || layer%4!=0)return;
         // Space out bursts, including prompt ingestion, without skipping thermal checks.
-        usleep(lanes==1 ? 18000 : 4000);
+        if(!comparison && !compressed)usleep(lanes==1 ? 18000 : 4000);
+        else if(lanes==2)usleep(4000);
+        else usleep(500);
         guardWork();
     }
     static void expand(const uint16_t *input,float *output,size_t count){
@@ -48,6 +60,13 @@ struct Store {
     }
     void matvec(const float* x,float* y,int in,int out){
         if(pos+int64_t(in)*out*2>bytes)throw 2;
+        if(compressed){
+            if(in%64 || pos%128)throw 2;
+            if(precision==8)compact::mv<8>(at<8>(),x,y,in,out,lanes);
+            else compact::mv<4>(at<4>(),x,y,in,out,lanes);
+            pos+=int64_t(in)*out*2;
+            return;
+        }
         const uint16_t *data=map+pos/2;
         const int workers=lanes;
         dispatch_apply(workers,dispatch_get_global_queue(workers==4?QOS_CLASS_USER_INITIATED:QOS_CLASS_UTILITY,0),^(size_t part){
@@ -86,7 +105,7 @@ struct Store {
         close(entry);
         if(n!=len)throw 12;
     }
-    ~Store(){if(expert)munmap((void*)expert,expertCount*2);if(map)munmap((void*)map,bytes);if(fd>=0)close(fd);}
+    ~Store(){if(compressed)munmap(compressed,compactBytes);if(expert)munmap((void*)expert,expertCount*2);if(map)munmap((void*)map,bytes);if(fd>=0)close(fd);}
     void open_file(const char* name){
         fd=open(name,O_RDONLY|O_NOFOLLOW);
         struct stat st{};
@@ -95,8 +114,17 @@ struct Store {
     const float* read(size_t count){
         if(count>size_t(F)*D || pos+int64_t(count)*2>bytes)throw 2;
         weights.resize(count);
-        if(map){
-            expand(map+pos/2,weights.data(),count);
+        if(map || compressed){
+            // Small normalization vectors always keep their original BF16 values.
+            if(compressed && (count>D || pos<int64_t(N)*D*2)){
+                if(pos%128 || count%64)throw 2;
+                if(precision==8)compact::decode<8>(at<8>(),weights.data(),count);
+                else compact::decode<4>(at<4>(),weights.data(),count);
+            }else if(!normTable.empty()){
+                if(normIndex+count>normTable.size())throw 2;
+                expand(normTable.data()+normIndex,weights.data(),count);
+                normIndex+=count;
+            }else expand(map+pos/2,weights.data(),count);
             pos+=2*count;
             return weights.data();
         }
@@ -120,11 +148,11 @@ struct Store {
     }
     void project(const V& x,V& y,int n,int in,int out){
         y.resize(n*out);
-        if(map && n==1){
+        if((map || compressed) && n==1){
             matvec(x.data(),y.data(),in,out);
         }else{
             // Bound the BF16 -> FP32 working buffer. The output stride stays unchanged.
-            const int rows=map?std::max(64,((1024*1024/in)/64)*64):out;
+            const int rows=(map || compressed)?std::max(64,((1024*1024/in)/64)*64):out;
             for(int offset=0;offset<out;offset+=rows){
                 int block=std::min(rows,out-offset);
                 auto w=read(size_t(in)*block);
@@ -201,7 +229,7 @@ void attention(const V& q,const V& k,const V& v,V& y,int n){
 }
 static V forward(Store& f, const int32_t *ids,int n){
         f.guardWork();
-        f.operation=0; f.cursor=0;
+        f.normIndex=0;f.operation=0; f.cursor=0;
         V x(n*D),a,q,k,v,o,tmp,g,u;
         for(int i=0;i<n;i++)std::memcpy(x.data()+i*D,f.embedding(ids[i]),D*sizeof(float));
         if(f.previous==0)f.media.insert(ids,n,x);
@@ -217,7 +245,7 @@ static V forward(Store& f, const int32_t *ids,int n){
             auto &kc=f.keys[i], &vc=f.values[i];
             // A large prefix followed by one token used to double every layer's cache.
             // Reserve virtual space once. Pages are committed as tokens are appended.
-            if(f.map && f.previous==0){
+            if((f.map || f.compressed) && f.previous==0){
                 kc.reserve(1024*KV);vc.reserve(1024*KV);
             }
             kc.insert(kc.end(),k.begin(),k.end());vc.insert(vc.end(),v.begin(),v.end());
@@ -231,6 +259,7 @@ static V forward(Store& f, const int32_t *ids,int n){
             for(int j=0;j<count;j++)g[j]=g[j]*u[j]/(1+tmp[j]);
             f.project(g,tmp,n,F,D);vDSP_vadd(x.data(),1,tmp.data(),1,x.data(),1,x.size());
         }
+        if(!f.normTable.empty() && f.normIndex!=f.normTable.size())throw 6;
         if(f.pos!=bytes||f.cursor!=f.patchSize()||f.operation!=224)throw 6;
         norm(x,a,D,end.data());
         f.previous+=n;
@@ -320,4 +349,61 @@ extern "C" uint64_t ka_footprint(void){
     mach_msg_type_number_t count=TASK_VM_INFO_COUNT;
     if(task_info(mach_task_self(),TASK_VM_INFO,(task_info_t)&info,&count)!=KERN_SUCCESS)return 0;
     return info.phys_footprint;
+}
+
+extern "C" int ka_pack(const char* source,const char* destination,int bits,ka_guard_t check){
+    if(bits!=4 && bits!=8)return -1;
+    std::unique_ptr<Store> f(static_cast<Store*>(ka_open(source)));
+    if(!f)return -2;
+    int fd=open(destination,O_CREAT|O_EXCL|O_WRONLY|O_NOFOLLOW,0600);
+    if(fd<0)return -3;
+    int status=0;
+    try{
+        constexpr size_t chunk=1<<20;
+        V tmp(chunk);
+        std::vector<compact::Block<8>> a(chunk/64);
+        std::vector<compact::Block<4>> b(chunk/32);
+        for(size_t j=0;j<bytes/2;j+=chunk){
+            int mode=check?check():0;
+            if(mode<0){status=mode;break;}
+            size_t n=std::min(chunk,size_t(bytes/2)-j);
+            Store::expand(f->map+j,tmp.data(),n);
+            if(bits==8)for(size_t k=0;k<n;k+=64)a[k/64]=compact::encode<8>(tmp.data()+k);
+            else for(size_t k=0;k<n;k+=32)b[k/32]=compact::encode<4>(tmp.data()+k);
+            auto ptr=bits==8?(void*)a.data():(void*)b.data();
+            size_t len=bits==8?compact::size<8>(n):compact::size<4>(n);
+            if(write(fd,ptr,len)!=ssize_t(len)){status=-4;break;}
+            if(mode>0)usleep(4000);
+        }
+    }catch(...){status=-5;}
+    if(close(fd) && !status)status=-6;
+    if(status)unlink(destination);
+    return status;
+}
+extern "C" int ka_compact(void* p,const char* file,int bits){
+    if(!p||(bits!=4 && bits!=8))return -1;
+    auto &f=*static_cast<Store*>(p);
+    if(f.previous || f.compressed || f.expert)return -1;
+    size_t n=bits==8?compact::size<8>(bytes/2):compact::size<4>(bytes/2);
+    int fd=open(file,O_RDONLY|O_NOFOLLOW);
+    if(fd<0)return -2;
+    struct stat st{};
+    void* data=MAP_FAILED;
+    if(!fstat(fd,&st) && S_ISREG(st.st_mode) && st.st_size==n)data=mmap(nullptr,n,PROT_READ,MAP_PRIVATE,fd,0);
+    close(fd);
+    if(data==MAP_FAILED)return -3;
+    f.compressed=data;f.compactBytes=n;f.precision=bits;
+    return 0;
+}
+
+extern "C" void ka_comparison(void* p){if(p)static_cast<Store*>(p)->comparison=true;}
+extern "C" void* ka_open_quant(const char* file,int bits,const void* norms,int length){
+    if(!norms || length!=2*(D+32*(2*D+2*H)))return nullptr;
+    try {
+        auto f=std::make_unique<Store>();
+        if(ka_compact(f.get(),file,bits)!=0)return nullptr;
+        f->normTable.resize(length/2);
+        std::memcpy(f->normTable.data(),norms,length);
+        return f.release();
+    } catch(...) {return nullptr;}
 }

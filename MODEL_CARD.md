@@ -4,6 +4,14 @@
 
 [카카오 Kanana-2-o-1.3B 원본](https://huggingface.co/kakaocorp/kanana-2-o-1.3b/tree/5112669c1f031c13c2e648c23fdaaa6e33ad88e3)을 기반으로 dudqks0319-cpu가 수정한 비공식 한국어 비서 가중치입니다. 카카오의 공식 업데이트나 보증을 의미하지 않습니다.
 
+## Kanana-DubuAI-Q8 · 빌드 30
+
+[공개 파일](https://github.com/dudqks0319-cpu/Kanana-Local-Assistant/releases/tag/v1.0.30) · [변환 및 SHA-256 정보](weights/Q8.json)
+
+dudqks0319-cpu가 위 원본 언어 가중치를 64개 단위의 대칭 부호 있는 INT8과 FP32 배율로 변환했습니다. 정규화 값은 별도로 추출하여 BF16을 유지합니다. 이 형식은 두부 AI 전용입니다. ZIP에는 가중치, 정규화 데이터, 변환 기록, 라이선스와 배포 고지가 들어 있습니다. 앱 설치 시 ZIP과 가중치의 길이 및 SHA-256을 검사합니다. 개별 .q8은 가중치 자체를 검사합니다. 모델의 사용·재배포에는 Kanana Open License Agreement가 적용됩니다.
+
+[12 Pro 비교](benchmarks/iphone12pro/)의 답장과 대화는 제한된 한국어 예시입니다. 이 모델은 잘못된 문장이나 사실을 생성할 수 있습니다. 결제·전송·예약 전에 사용자가 내용을 확인해야 합니다.
+
 ## 변경 내역
 
 | 파일 | 내용 |
@@ -31,4 +39,4 @@
 
 ## 사용 조건
 
-이 배포본의 사용과 재배포에는 동봉된 [Kanana Open License Agreement](LICENSE)와 [Notice](Notice)가 적용됩니다. 수령인은 제2.2조의 사용 제한과 카카오의 책임 있는 AI 지침을 준수하고 다음 수령인에게도 같은 의무를 부과하고 알려야 합니다. 재배포 시 제3조를 따르세요. 제4조 대상은 별도 상업 라이선스가 필요합니다. [AI-Hub 데이터 출처](AIHUB_DATASETS.md)를 함께 제공합니다.
+이 배포본의 사용과 재배포에는 동봉된 [Kanana Open License Agreement](weights/LICENSE)와 [Notice](Notice)가 적용됩니다. 수령인은 제2.2조의 사용 제한과 카카오의 책임 있는 AI 지침을 준수하고 다음 수령인에게도 같은 의무를 부과하고 알려야 합니다. 재배포 시 제3조를 따르세요. 제4조 대상은 별도 상업 라이선스가 필요합니다. [AI-Hub 데이터 출처](AIHUB_DATASETS.md)를 함께 제공합니다.

@@ -122,6 +122,7 @@ struct SelectionEvent:Identifiable {let id=UUID();let event:EKEvent}
     @Published var diagnostics=""
     @Published var notes=[Note]()
     @Published var registry=Registry()
+    @Published var transfer:Task<Void,Never>?
     @Published var busy=true
     @Published var status="모델 확인 중"
     @Published var info=""
@@ -203,10 +204,14 @@ struct SelectionEvent:Identifiable {let id=UUID();let event:EKEvent}
         guard !busy else{return}
         busy=true;defer{busy=false};info="서명과 파일 검사 중…"
         do {
-            if let file {registry=try await Brain.shared.install(file)}
+            if let file {
+                if ["zip","q8"].contains(file.pathExtension.lowercased()){
+                    registry=try await Brain.shared.importQ8(file)
+                }else{registry=try await Brain.shared.install(file)}
+            }
             else if let undo {registry=try await Brain.shared.rollback(undo)}
             status=registry.label;info="적용했어요. 다음 질문부터 사용합니다."
-        }catch{info=(error as? UpdateError)?.rawValue ?? "파일을 읽지 못했어요."}
+        }catch{info=(error as? Q8Package.Issue)?.localizedDescription ?? (error as? UpdateError)?.rawValue ?? "파일을 읽지 못했어요."}
     }
     func checkOmni()async {
         guard !busy else{return}
@@ -265,14 +270,15 @@ struct SelectionEvent:Identifiable {let id=UUID();let event:EKEvent}
     }
     func send(){
         guard !busy,!draft.clean.isEmpty,qaID != nil || historyReady else{return}
-        let q=draft.clean
+        let help=PrivateHelp.sanitized(draft.clean)
+        let q=help ?? draft.clean
         guard !LifeRequest.guarded(q),!SharedItem.sensitive(q) else{info="비밀번호·인증번호·카드번호는 여기에 입력하지 마세요. 로그인은 공식 앱에서 진행해 주세요.";return}
         guard q.utf8.count<=4096,q.count<=480,!q.has("<|","|>") else {info="제어 기호를 빼고 480자 이내로 적어 주세요.";return}
         draft="";busy=true;isGenerating=true;info=""
-        work=Task{await respond(q);busy=false;isGenerating=false;work=nil}
+        work=Task{await respond(q,helpOnly:help != nil);busy=false;isGenerating=false;work=nil}
     }
     func append(_ text:String){lines.append(Line(text:text,pet:pet));persistConversation()}
-    func respond(_ text:String) async {
+    func respond(_ text:String,helpOnly:Bool=false) async {
         let previous=lines.suffix(2)
         lines.append(Line(text:text))
         let id=UUID(),origin=pet
@@ -284,6 +290,15 @@ struct SelectionEvent:Identifiable {let id=UUID();let event:EKEvent}
             lines[index]=Line(id:id,text:value,pet:origin,helpers:helpers,actions:actions)
         }
         
+        if helpOnly {
+            do {
+                let reply=try await Brain.shared.talk(text){_ in}
+                render(reply,[],[])
+            } catch is CancellationError {render("작성을 중단했어요.",[],[])}
+            catch BenchError.overheated {render("아이폰이 식은 뒤 다시 시도해 주세요.",[],[])}
+            catch {render("설정에서 대화 모델을 확인해 주세요.",[],[])}
+            return
+        }
         let directed=text.sub(#"^(두부|모찌|단풍|보리|삐오|나비)(야|아)?[,! ]+"#).clean
         let retained=ServiceKind.withoutExclusions(directed)
         let isContent=directed.sub(#"\s+"#).has("기억해","메모해","번역","영어로","문구","초안","고쳐","다듬","요약","리뷰","후기","할일추가")

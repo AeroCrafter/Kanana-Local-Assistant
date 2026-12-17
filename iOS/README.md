@@ -1,24 +1,67 @@
-# 두부 AI · iPhone에서 실행하기
+# 두부 AI 빌드 30 설치하기
 
-**Powered by Kanana** · 개인용 개발 빌드입니다. iOS 17 이상, Mac, Xcode와 본인의 Apple 개발 서명이 필요합니다. SwiftUI·Vision·Accelerate 등 시스템 프레임워크를 사용합니다.
+**Powered by Kanana** · iOS 17 이상 · iPhone · Mac과 Xcode 필요 · 시뮬레이터는 Apple Silicon에서 검증
 
-1. 저장소 전체를 내려받고 이 폴더의 `KananaRelayT7.xcodeproj`를 엽니다. 프로젝트 파일이 포함되어 있어 XcodeGen은 선택 사항입니다.
-2. Xcode에서 앱, KananaShare, OmniUITests의 Signing & Capabilities에 자신의 Team을 지정합니다. 번들 ID의 `org.example.DubuAI` 부분을 고유한 값으로 통일하세요. 확장은 `.Share` 접미사를 유지하고 두 앱의 공용 키체인 그룹도 `Kanana.entitlements`에서 같은 접두사와 `.inbox`를 사용하세요. XcodeGen을 쓰는 경우 먼저 project.yml과 entitlements를 수정한 뒤 이 폴더에서 `xcodegen generate`를 실행합니다.
-3. iPhone을 연결하고 KananaRelayT7 스킴으로 실행합니다. 상단 반짝이 버튼에서 **공지 세 줄 요약**, **묶음 가격 비교**를 바로 써 볼 수 있습니다. 공지에서 예시 이미지 읽기 → 핵심 뽑기를 누르세요. 파일 앱의 사진·텍스트·텍스트 레이어가 있는 PDF도 지원합니다. PDF는 앞 세 쪽, 파일은 최대 20 MiB, 요약 본문은 최대 3,000 UTF-8 바이트입니다. OCR 결과는 원문과 대조하세요.
-4. **답장 다듬기**에는 [모델 설치 안내](../README.md#전체-패키지-복원)에 따라 복원한 chat-v1.kpack이 필요합니다. 파일 앱에 넣고 두부 AI의 설정 → 가중치 파일 열기에서 선택합니다. 등록 후 대화 v1 표시를 확인하세요. 모델 원본 파일과 앱 내부 복사본을 위한 공간을 확보하세요. 옴니는 omni-v1.kpack을 추가로 등록합니다.
-5. 답장 다듬기에서 하고 싶은 말을 적고 말투를 고른 뒤 답장 만들기를 누르세요. 결과는 직접 검토한 뒤 길게 눌러 복사합니다. 모델이 숫자를 바꾸거나 정중한 종결 표현을 만들지 못하면 초안을 보류합니다. 빌드 24부터 모델이 생성한 텍스트만 표시합니다. 열 상태가 높으면 시작 전 최대 60초 대기하고, 추론 도중 열 보호가 작동하면 중지합니다. 생성 시간에는 시작 전 열 대기가 포함되지 않습니다. 숫자와 말투 검사는 완벽하지 않습니다.
+[앱 소스 ZIP](https://github.com/dudqks0319-cpu/Kanana-Local-Assistant/archive/refs/tags/v1.0.30.zip) · [8비트 모델 ZIP](https://github.com/dudqks0319-cpu/Kanana-Local-Assistant/releases/download/v1.0.30/Kanana-DubuAI-Q8.zip) · [실제 12 Pro 영상](../media/DubuAI-30s.mp4)
 
-### 재현과 공개 범위
+이 배포본은 직접 서명하는 개발용 앱입니다. iPhone에서 GitHub ZIP만 탭해서 설치할 수는 없습니다. Mac과 Xcode, Apple 계정이 필요합니다. 모델을 설치한 뒤에는 대화와 답장에 Mac, AI 서버, API 키가 필요하지 않습니다.
 
-- 위 설치 후 Xcode Test Navigator에서 DubuUI/testThree만 실행하세요. 일반 앱과 같은 도구를 `--dubu-tools`로 열어 채팅 기록을 불러오지 않습니다. 예시 이미지의 핵심 세 문장, 배송비 포함 단가, 답장 내용과 빈 입력을 확인합니다. 기기가 식었을 때 testCancelAndRetry를 별도로 실행하면 생성 중지와 재시작을 시험할 수 있습니다. 기기 언어는 한국어로 시험했습니다.
-- 세 도구는 원문과 결과를 도구 안에서만 처리합니다. 파일 제공자가 iCloud라면 읽을 때 다운로드가 발생할 수 있습니다. 별도 기능인 쇼핑 검색·날씨·외부 앱 열기는 연결이 필요할 수 있습니다. 민감한 자료는 GitHub 이슈에 올리지 마세요.
-- 공개 프로젝트는 개인 개발 서명, 실기기 식별자, 타사 앱 아이콘, 개인 서명된 단축어 파일, 샘플 음성을 제외합니다. 기본 아이콘으로 대체하고 없는 예시 메뉴는 숨깁니다. 내장 분류기와 비서 어댑터는 공개 배포본 reflex-v2와 tools-v1입니다. 서명 검사용 공개키는 포함하며 비밀키는 배포하지 않습니다.
-- 직접 작성한 Swift·C++ 코드, 헤더와 빌드 설정은 [MIT](LICENSE-MIT)입니다. 모델, 파생 가중치, 토크나이저와 모델 리소스는 [Kanana 라이선스](../LICENSE)와 [고지](../Notice)를 따릅니다. 이미지 및 영상은 코드 라이선스 범위에서 제외합니다.
+## 무엇을 받으면 되나요?
 
+| 필요한 기능 | 받을 파일 |
+|---|---|
+| 공지 요약과 묶음 가격 비교 | 앱 소스 ZIP |
+| 대화와 답장 | 앱 소스 ZIP과 앱 안에서 받는 8비트 모델 |
+| 옴니 이미지·음성 분석 | 앱 소스 ZIP과 별도의 BF16 대화·옴니 파일 |
 
-## 빌드 24의 답장 생성
+## 1. Mac에서 열기
 
-- 한국어 예시와 출력 형식으로 모델의 응답을 유도합니다. 일반 대화는 기존 설정을 유지합니다.
-- 답장은 최대 64토큰으로 제한하고 정상 종료 토큰 128010을 확인합니다. 규칙으로 어미를 대체하지 않습니다.
-- 한 토큰씩 계산할 때 행렬·벡터 연산의 작업 수를 기본 2개, 절전 또는 열 상태가 다소 높으면 1개로 줄입니다. 네 층마다 잠시 쉬고 중지·열 상태를 확인합니다.
-- 빌드 23에서는 기기가 이미 뜨거워 예시가 간편 교정으로 처리됐습니다. 두 시험의 시작 상태가 달라 온도나 소비 전력의 감소율을 비교할 수 없습니다.
+앱 소스 ZIP을 풀고 **iOS → KananaRelayT7.xcodeproj**를 더블클릭하세요. 프로젝트 파일이 들어 있어 XcodeGen이나 추가 패키지는 필요 없습니다. 기존 설치자는 아래의 ‘기존 앱 업데이트’부터 확인하세요.
+
+## 2. 한 번만 서명 설정하기
+
+1. Xcode → Settings → Accounts에서 Apple 계정으로 로그인합니다.
+2. 왼쪽 탐색기에서 파란 프로젝트를 선택하고 **PROJECT → KananaRelayT7 → Build Settings → All**에서 `DUBU_APP_ID`를 검색합니다. **Debug와 Release 모두** 본인의 고유한 값으로 설정합니다. 예를 들어 `org.example.DubuAI`의 example을 자신만의 영문·숫자 조합으로 바꾸세요. 확장과 공유 키체인 그룹도 이 값을 따릅니다.
+3. **TARGETS**에서 **KananaRelayT7**과 **KananaShare** 모두 **Signing & Capabilities → Automatically manage signing**을 켜고 같은 Team을 선택하세요. UI 시험을 실행할 때는 OmniUITests에도 같은 Team을 선택합니다.
+4. iPhone을 USB로 연결하고 잠금을 풉니다. 신뢰 및 개발자 모드 요청이 나오면 기기에서 진행합니다. 상단 스킴 **KananaRelayT7**과 본인 iPhone을 선택해 ▶︎ Run을 누릅니다.
+
+무료 Personal Team 서명은 Apple 정책상 7일 뒤 다시 빌드해야 할 수 있습니다. 기기·계정·권한에 따라 서명이 제한될 수 있습니다. [Apple 기기 실행 안내](https://developer.apple.com/documentation/xcode/running-your-app-in-simulator-or-on-a-device)와 [계정별 제한](https://developer.apple.com/support/compare-memberships/)을 확인하세요.
+
+## 3. iPhone에서 모델 설치하기
+
+1. 두부 AI 첫 화면의 **대화 모델 설치하기** 또는 오른쪽 위 **설정**을 엽니다.
+2. [모델 약관](../weights/LICENSE)을 확인한 뒤 **8비트 모델 받기**를 누릅니다. GitHub에서 1.37GB를 받습니다. Wi-Fi와 3GB 이상의 여유 공간을 권장합니다. 화면을 켜고 앱을 열어 두세요.
+3. **8비트 대화 모델 설치됨**을 확인합니다. 첫 사용 시 파일 검증에 시간이 걸릴 수 있습니다.
+4. **답장 다듬기 → 예시 넣기 → 답장 만들기**를 누르세요. 답장 아래의 **직접 생성 · 8비트** 표시를 확인하세요. 내용을 검토한 뒤 길게 눌러 복사할 수 있습니다. 자동으로 전송하지 않습니다.
+
+### 직접 받은 파일이 있다면
+
+[Kanana-DubuAI-Q8.zip](https://github.com/dudqks0319-cpu/Kanana-Local-Assistant/releases/download/v1.0.30/Kanana-DubuAI-Q8.zip)을 iPhone 파일 앱에 저장합니다. 설정 → **ZIP 또는 가중치 파일 열기**에서 받은 ZIP 자체 또는 압축을 풀어 나온 **Kanana-DubuAI-Q8.q8**을 고르세요. 다시 압축한 ZIP은 인식되지 않습니다. `qnorm.bin`은 앱에 포함돼 있어 별도로 선택하지 않습니다. 앱 소스 ZIP은 모델 파일로 사용할 수 없습니다.
+
+기존 BF16 원본을 새로 받지 않아도 일반 대화와 답장, 공지 요약, 묶음 가격 비교를 쓸 수 있습니다. **옴니와 정밀 도구 분석**은 [기존 패키지 복원 안내](../README.md#전체-패키지-복원)를 참고하세요. 별도로 chat-v1.kpack을 등록하고 옴니는 omni-v1.kpack도 등록해야 합니다.
+
+## 기존 앱 업데이트
+
+기존 앱을 삭제하지 마세요. 예전 Xcode 프로젝트의 Team, 본체·공유 확장 Bundle Identifier, Keychain Sharing 그룹을 먼저 기록합니다. 새 프로젝트에서 **같은 Team과 기존 본체 ID**를 `DUBU_APP_ID`에 반영합니다. 기본값은 빌드 24와 동일하게 `org.example.DubuAI`입니다. 이전에 직접 바꾼 값은 자동으로 이관되지 않습니다.
+
+- 확장 ID는 기본적으로 본체 ID에 `.Share`를 붙입니다. 기존 값이 다르면 KananaShare의 PRODUCT_BUNDLE_IDENTIFIER를 기존 값으로 지정하세요.
+- `DUBU_INBOX_ID`의 기본값은 `$(DUBU_APP_ID).inbox`입니다. 기존 키체인 그룹이 다르다면 예전 그룹에서 `$(AppIdentifierPrefix)`에 해당하는 팀 접두사를 제외한 부분만 설정하세요. 두 대상의 서명 설정이 동일한 그룹을 가리키는지 확인합니다.
+- 다른 ID로 설치하면 새 앱으로 인식돼 기존 대화나 공유함을 읽을 수 없습니다. 설정을 바꾼 뒤 XcodeGen을 다시 실행할 계획이라면 project.yml에도 같은 변경을 기록해 두세요.
+
+## 문제가 있을 때
+
+| 증상 | 확인할 항목 |
+|---|---|
+| 서명이 실패함 | 본체와 확장의 Team, 고유한 ID, Keychain Sharing 권한을 확인하세요. |
+| ZIP 검증 실패 | 새 ZIP을 받거나 그 안의 .q8 파일을 선택하세요. 기존 파일은 검증이 끝나기 전까지 교체되지 않습니다. |
+| 모델을 받을 수 없음 | 연결과 저장 공간을 확인한 후 재시도하세요. 대용량 다운로드는 중단되면 처음부터 다시 시작됩니다. |
+| 다른 모델 활성화 | 기존 사용자 지정 가중치를 유지합니다. 호환되는 원본으로 되돌린 뒤 다시 시도하세요. |
+| 기기 열 보호 | 온도가 내려간 뒤 시도하세요. 최대 60초 기다리며, 생성 중 과열 시 중단합니다. |
+| 숫자나 말투가 바뀜 | 검증이 모든 오류를 잡지는 못합니다. 날짜·금액·약속과 수신 대상을 직접 확인해 주세요. |
+
+## 개발 및 검증
+
+- 모델을 등록하고 Xcode Test Navigator에서 DubuUI/testThree를 실행합니다. 고정된 예시로 세 기능과 비우기를 검사합니다. testCancelAndRetry는 첫 토큰 뒤 중지·재시도를 검사합니다.
+- 8비트 추론은 정규화 벡터의 BF16 값을 유지합니다. 답장은 최대 64토큰, 정상 종료 토큰은 128010입니다. 모델 출력의 숫자·말투를 검사하고 임의로 문장을 바꾸지 않습니다.
+- 공개판은 개인 개발 서명, 타사 앱 아이콘, 서명된 단축어, 샘플 음성 및 사용자 기록을 제외합니다. 사진·음성 입력은 별도 가중치와 권한이 필요합니다. 날씨·검색 등 외부 서비스를 사용하면 해당 요청이 외부로 나갑니다.
+- [앱 코드 MIT](../LICENSE) · [모델 라이선스](../weights/LICENSE) · [배포 고지](../Notice) · [벤치마크](../benchmarks/iphone12pro/)

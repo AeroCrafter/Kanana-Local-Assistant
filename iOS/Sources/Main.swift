@@ -212,8 +212,12 @@ struct AssistantView:View {
     var welcome:some View {
         VStack(spacing:12){
             Portrait(pet:s.pet,width:60)
+            if !s.registry.hasQ8 && s.registry.active["chat"]==nil {
+                Button("대화 모델 설치하기",systemImage:"arrow.down.circle"){s.showSettings=true}
+                    .frame(minHeight:44).disabled(s.busy)
+            }
             Text("안녕, 나는 "+s.pet.name+(s.pet == .fox ? "이에요":"예요")).font(.system(.title,design:.serif,weight:.semibold))
-            Text("두부 AI · 내 아이폰에서 바로 처리해요").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text("두부 AI · Powered by Kanana").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             DubuCards(dubuTask:$dubuTask).disabled(s.busy || voice.active)
                 .fullScreenCover(item:$dubuTask){DubuDesk(kind:$0)}
             HStack(spacing:9){
@@ -362,7 +366,10 @@ struct AssistantView:View {
                 else {let prefix=s.draft;Task{await voice.start{s.draft=prefix+$0}}}
             }label:{Image(systemName:voice.active ? "stop.circle.fill":"mic").font(.title3).foregroundStyle(Color.clay).frame(width:44,height:44)}.disabled(s.busy).accessibilityLabel(voice.active ? "듣기 중지":"음성 입력")
             TextField(voice.active ? "듣고 있어요…":"\(s.pet.name)에게 물어보기",text:$s.draft,axis:.vertical)
-                .focused($focused).lineLimit(1...5).padding(.vertical,12).accessibilityIdentifier("prompt")
+                .focused($focused)
+                .task(id:focused,priority:.utility) {
+                    if focused && !s.busy && s.qaID==nil {await Brain.shared.prepareForTyping()}
+                }.lineLimit(1...5).padding(.vertical,12).accessibilityIdentifier("prompt")
             Button{
                 if s.isGenerating {s.work?.cancel()}
                 else {focused=false;voice.stop();s.send()}
@@ -395,6 +402,25 @@ struct AssistantView:View {
                 Section{
                     NavigationLink{ProfilePane()}label:{Label("잠금과 개인정보",systemImage:"lock.shield")}
                 }
+                Section {
+                    Text(s.registry.hasQ8 ? "8비트 대화 모델 설치됨" : "대화와 답장을 위한 8비트 모델").font(.headline)
+                    if s.registry.q8Damaged {Text("8비트 파일이 손상됐어요. 다시 받아 주세요.").foregroundStyle(.red)}
+                    if !s.registry.compatible {Text("다른 대화 모델이 활성화되어 기존 가중치를 유지합니다.").font(.footnote)}
+                    Text("Powered by Kanana · 1.37GB").font(.subheadline)
+                    Text("GitHub에서 모델 파일만 받습니다. Wi-Fi와 여유 공간 3GB 이상을 권장합니다. 설치가 끝날 때까지 앱을 열어 두세요.").font(.footnote)
+                    if s.transfer != nil {
+                        Button("다운로드 취소",role:.destructive){s.transfer?.cancel()}
+                    }else{
+                        Button(s.registry.hasQ8 ? "8비트 모델 다시 받기" : "8비트 모델 받기",systemImage:"arrow.down.circle"){s.getQ8()}.disabled(s.busy || !s.registry.compatible)
+                        Button("ZIP 또는 가중치 파일 열기",systemImage:"folder"){importer=true}.disabled(s.busy)
+                    }
+                    if s.busy {ProgressView()}
+                    if !s.info.isEmpty {Text(s.info).font(.footnote)}
+                    NavigationLink("모델 라이선스 및 사용 제한"){
+                        ScrollView{Text((try? String(contentsOf:Bundle.main.bundleURL.appendingPathComponent("LICENSE.txt"),encoding:.utf8)) ?? "Kanana Open License Agreement").font(.footnote).padding()}
+                    }
+                    Text("사용과 재배포에는 Kanana 라이선스 및 제2.2조의 사용 제한이 적용됩니다. 재배포할 때에도 같은 의무를 안내하세요.").font(.caption)
+                } header:{Text("처음 시작하기")}
                 Section("기기 안의 카나나"){
                     Text(s.registry.label)
                     EnergyPanel()
@@ -405,10 +431,8 @@ struct AssistantView:View {
                     Text("최근 대화에서 같은 시간대에 두 번 이상 찾은 앱을 이 기기에서 추천해요. 기록을 지우면 추천에서도 빠져요.").font(.footnote)
                     Toggle("도구 요청 정밀 분석",isOn:$s.deep)
                     Text("간단한 요청은 바로 처리해요. 켜면 일정 등록·검색·날씨·단축어 제안에도 비서 모델을 사용해요. 기기가 뜨거울 땐 기본 도구만 사용해요.").font(.footnote)
-                    Button("가중치 파일 열기",systemImage:"square.and.arrow.down"){importer=true}
                     ForEach(s.registry.prior.keys.sorted(),id:\.self){k in Button((k=="chat" ? "대화":(k=="tools" ? "비서":(k=="omni" ? "옴니":"빠른 판단")))+" 직전 버전으로 전환"){undo=k}}
-                    if s.busy {ProgressView()}
-                    Text(s.info.isEmpty ? "Mac에서 서명한 .kpack 파일을 선택하세요.":s.info).font(.footnote)
+                    Text("옴니와 정밀 도구 분석에는 별도의 BF16 패키지가 필요해요.").font(.footnote)
                 }.disabled(s.busy)
                 Section("작동 확인"){
                     if Bundle.main.url(forResource:"omni-sample",withExtension:"wav") != nil {
@@ -425,6 +449,12 @@ struct AssistantView:View {
                 }.font(.footnote)
                 Section {NavigationLink("도구 실험실 · .kana"){Dashboard()}.disabled(s.busy);Text("Powered by Kanana  ·  Open-Meteo").font(.caption)}
             }.navigationTitle("설정").navigationBarTitleDisplayMode(.inline).toolbar{Button("완료"){s.showSettings=false}.disabled(s.busy)}
+            .task {
+                if let current=try? await Brain.shared.read(),!s.busy {
+                    s.registry=current
+                    s.status=current.label
+                }
+            }
             .fileImporter(isPresented:$importer,allowedContentTypes:[.data]) {r in if case .success(let file)=r {Task{await s.update(file)}}}
             .confirmationDialog("이전 버전으로 전환할까요?",isPresented:Binding(get:{undo != nil},set:{if !$0{undo=nil}}),presenting:undo){k in Button("전환"){Task{await s.update(nil,undo:k)}}}
         }.interactiveDismissDisabled(s.busy)

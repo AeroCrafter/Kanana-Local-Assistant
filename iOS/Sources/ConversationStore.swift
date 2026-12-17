@@ -80,8 +80,8 @@ enum DeviceIdentity {
         let s=query.lowercased().sub(#"[\s\-]+"#)
         guard !s.has("번역","초안","리뷰","기억해","단축어만들"),
               s.has("온디바이스","온디바이쓰","ondevice","오프라인","로컬ai","로컬모델","로컬로","아이폰안에서","아이폰에서만","기기내에서","맥없이","맥이필요","서버없이","인터넷없이","서버로보내","클라우드로보내","맥꺼도","맥을꺼도") else{return nil}
-        let chat=registry.active["chat"] != nil
-        let media=registry.active["omni"] != nil && chat
+        let chat=registry.active["chat"] != nil || registry.hasQ8
+        let media=registry.active["omni"] != nil && registry.active["chat"] != nil
         let answer=chat ? "네, 카나나 대화 모델은 이 아이폰에서 직접 실행돼요. 맥이나 외부 AI 서버가 필요 없어요." : "계산과 일정 준비는 이 아이폰에서 해요. 대화하려면 설정에서 대화 가중치를 먼저 확인해 주세요."
         return answer+(media ? " 사진과 음성 분석용 옴니도 설치돼 있어요.":"")+"\n실시간 날씨나 검색은 인터넷이 필요해요. 다른 앱에 내용을 넘길 때는 먼저 확인해 주세요."
     }

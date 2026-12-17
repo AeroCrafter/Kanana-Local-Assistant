@@ -1,0 +1,19 @@
+{
+  "model": "Kanana-DubuAI-Q8",
+  "modified_by": "dudqks0319-cpu",
+  "changes": "Converted chat-v1 BF16 to symmetric signed int8 blocks of 64 with float32 scale. Original BF16 normalization vectors in qnorm.bin.",
+  "source": "kakaocorp/kanana-2-o-1.3b",
+  "revision": "5112669c1f031c13c2e648c23fdaaa6e33ad88e3",
+  "files": {
+    "Kanana-DubuAI-Q8.q8": {
+      "sha256": "56e00de08464a4ee5ab9dea4f1885fde0df0e122c72b65bf23d2733bfe478ce4",
+      "bytes": 1372205184
+    },
+    "qnorm.bin": {
+      "sha256": "c70687b26608f299505fab00891b7f024fa5721ea59545fdeef4c18f14652e1a",
+      "bytes": 182784
+    }
+  },
+  "archive": "Kanana-DubuAI-Q8.zip",
+  "archive_sha256": "0ad36e6370d162f579050e51ec97bd818c66e140f49f9c4da75d99422c4267aa"
+}

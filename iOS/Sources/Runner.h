@@ -36,6 +36,10 @@ extern "C" {
 typedef int32_t (*ka_guard_t)(void);
 int kt_run_guarded(const char *file, const char *adapter, const int32_t *ids, int32_t count,
                    const int32_t *output, float *scores, ka_guard_t check);
+int ka_pack(const char*,const char*,int,ka_guard_t);
+void* ka_open_quant(const char*,int,const void*,int);
+void ka_comparison(void*);
+int ka_compact(void*,const char*,int);
 void ka_set_guard(void *handle,ka_guard_t check);
 uint64_t ka_footprint(void);
 #ifdef __cplusplus
