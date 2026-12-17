@@ -1,0 +1,11 @@
+.DS_Store
+xcuserdata/
+DerivedData/
+*.xcuserstate
+*.xcresult
+*.mobileprovision
+*.p8
+*.p12
+*.pem
+*.xcconfig
+.env*
