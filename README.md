@@ -16,6 +16,8 @@
 
 앱에서 다운로드했다면 ZIP을 따로 받을 필요가 없습니다. 직접 받은 ZIP도 설정에서 그대로 열 수 있습니다. 이 배포본은 Mac과 Xcode에서 직접 설치하는 개발용 앱입니다.
 
+[한국어 답장 테스트에 참여하기](https://github.com/dudqks0319-cpu/Kanana-Local-Assistant/issues/1) · [첫 기여 · VoiceOver](https://github.com/dudqks0319-cpu/Kanana-Local-Assistant/issues/2) · [한국어 숫자 보존 테스트](https://github.com/dudqks0319-cpu/Kanana-Local-Assistant/issues/3)
+
 [![두부 AI 세 가지 도구 시연](media/preview.jpg)](media/DubuAI-30s.mp4)
 
 | 도구 | 이렇게 써 보세요 | 처리 방식 |

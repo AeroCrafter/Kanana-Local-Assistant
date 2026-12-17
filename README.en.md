@@ -4,6 +4,8 @@
 
 Dubu helps you turn a casual Korean message into a polite reply, pick out the important lines in a notice, and compare prices per item including delivery fees. The interface is in Korean. After setup, these three tools run on the phone without an AI service, API key, or connected Mac.
 
+[Try a Korean test case](https://github.com/dudqks0319-cpu/Kanana-Local-Assistant/issues/1) · [First contribution · VoiceOver](https://github.com/dudqks0319-cpu/Kanana-Local-Assistant/issues/2) · [Number-preservation tests](https://github.com/dudqks0319-cpu/Kanana-Local-Assistant/issues/3)
+
 [![Watch a 30-second demo on an iPhone 12 Pro](media/preview.jpg)](media/DubuAI-30s.mp4)
 
 [Watch the demo](https://github.com/dudqks0319-cpu/Kanana-Local-Assistant/raw/main/media/DubuAI-30s.mp4) · [Download build 30 source](https://github.com/dudqks0319-cpu/Kanana-Local-Assistant/archive/refs/tags/v1.0.30.zip) · [Release and weights](https://github.com/dudqks0319-cpu/Kanana-Local-Assistant/releases/tag/v1.0.30)
