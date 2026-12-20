@@ -20,7 +20,9 @@ enum ReplyReview {
     }
     static func numbers(_ text:String)->[String] {
         let re = try! NSRegularExpression(pattern:#"[+-]?[0-9]+(?:[.,:/-][0-9]+)*"#)
-        let str=text as NSString
-        return re.matches(in:text,range:NSRange(location:0,length:str.length)).map{str.substring(with:$0.range)}
+        // 유니코드 마이너스(−)도 음수 부호로 비교합니다.
+        let normalized=text.replacingOccurrences(of:"−",with:"-")
+        let str=normalized as NSString
+        return re.matches(in:normalized,range:NSRange(location:0,length:str.length)).map{str.substring(with:$0.range)}
     }
 }
